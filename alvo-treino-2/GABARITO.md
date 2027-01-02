@@ -94,3 +94,17 @@ Coloque a URL no arquivo de escopo e rode o perfil ofensivo. Recon roda sozinho;
 as armas de risco alto (sqlmap, dalfox, nuclei) pedem confirmação `s/n`. Como tem
 Basic Auth quando travado, as ferramentas precisam das credenciais
 `treino:<ALVO_SENHA>` (ou desligue `ALVO_SENHA` durante o teste).
+
+## Observações do deploy no Railway (02/01/2027)
+
+- **#19 Host Header Injection**: existe no código (`/recuperar` reflete o `Host`),
+  mas o edge do Railway roteia por `Host` e devolve 404 "Application not found"
+  para um `Host` desconhecido — então o cabeçalho forjado não chega ao app.
+  Reproduz local (sem o edge) ou num deploy sem esse roteamento. As outras 21
+  falhas foram confirmadas AO VIVO.
+- **Desafio (SSRF interno)**: roda com `gunicorn --workers 1 --threads 4`. Com 1
+  worker *sync* o auto-request trava; com vários *workers* o token (por processo)
+  não bate. 1 worker + threads = processo único (token compartilhado) e
+  concorrência pro app chamar a si mesmo.
+- **XSS**: o edge do Railway pode barrar `<script>` literal; use
+  `<img src=x onerror=...>` ou `"><svg onload=...>` (todos confirmados ao vivo).
