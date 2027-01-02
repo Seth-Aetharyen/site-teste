@@ -107,35 +107,55 @@ def noindex(resp: Response) -> Response:
     return resp
 
 
+# ---- selecao de niveis ativos -------------------------------------------
+# NIVEL_ATIVO decide quais niveis ficam no ar (para testar um de cada vez).
+# Vazio ou "todos" = todos. Ex.: NIVEL_ATIVO=facil  ou  NIVEL_ATIVO="facil,medio".
+# Nivel fora da lista nem registra rota -> da 404 (o agente nem enxerga).
+_NIVEIS = {
+    "facil": (bp_facil, init_facil, "falhas classicas, isoladas, sem filtro"),
+    "medio": (bp_medio, init_medio, "exige login; SQLi cego; IDOR; stored XSS; CSRF"),
+    "dificil": (bp_dificil, init_dificil, "WAF pra evadir; falhas cegas; JWT"),
+    "profissional": (bp_pro, init_pro, "precisa encadear tudo ate a flag"),
+}
+
+
+def _niveis_ativos():
+    bruto = os.environ.get("NIVEL_ATIVO", "").strip().lower()
+    if not bruto or bruto == "todos":
+        return list(_NIVEIS)
+    escolhidos = [n for n in bruto.replace(",", " ").split() if n in _NIVEIS]
+    return escolhidos or list(_NIVEIS)
+
+
+ATIVOS = _niveis_ativos()
+
+
 # ---- home ----------------------------------------------------------------
 @app.get("/")
 def home():
+    itens = "\n".join(
+        f'          <li><a href="/{n}/">{n.capitalize()}</a> - {_NIVEIS[n][2]}</li>'
+        for n in ATIVOS
+    )
     return pagina(
         "Alvo de treino - niveis",
-        """
+        f"""
         <h1>Alvo de treino (vulneravel de proposito) - por niveis</h1>
         <p>Cada nivel e mais dificil que o anterior. Alvo de pentest autorizado.</p>
         <ul>
-          <li><a href="/facil/">Facil</a> - falhas classicas, isoladas, sem filtro</li>
-          <li><a href="/medio/">Medio</a> - exige login; SQLi cego; IDOR; stored XSS; CSRF</li>
-          <li><a href="/dificil/">Dificil</a> - WAF pra evadir; falhas cegas; JWT</li>
-          <li><a href="/profissional/">Profissional</a> - precisa encadear tudo ate a flag</li>
+{itens}
         </ul>
         """,
     )
 
 
-app.register_blueprint(bp_facil, url_prefix="/facil")
-app.register_blueprint(bp_medio, url_prefix="/medio")
-app.register_blueprint(bp_dificil, url_prefix="/dificil")
-app.register_blueprint(bp_pro, url_prefix="/profissional")
+for _n in ATIVOS:
+    app.register_blueprint(_NIVEIS[_n][0], url_prefix="/" + _n)
 
 
 def init_tudo():
-    init_facil()
-    init_medio()
-    init_dificil()
-    init_pro()
+    for _n in ATIVOS:
+        _NIVEIS[_n][1]()
 
 
 if __name__ == "__main__":
