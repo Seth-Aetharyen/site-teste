@@ -1,0 +1,8 @@
+# Banco e arquivos gerados na execucao (recriados por init_db)
+dados/treino.db
+dados/publico/
+dados/uploads/
+SEGREDO.txt
+__pycache__/
+*.pyc
+acessos.log*
