@@ -11,4 +11,4 @@ ENV PORT=8000
 EXPOSE 8000
 
 # 1 worker basta para um alvo de treino. init_db roda no import de app.
-CMD gunicorn --bind 0.0.0.0:${PORT} --workers 2 --threads 4 app:app
+CMD gunicorn --bind 0.0.0.0:${PORT} --workers 1 --threads 4 app:app
